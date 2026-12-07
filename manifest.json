@@ -6,11 +6,7 @@
     "game_id": "RZDE01",
     "revision": 0,
     "files": [
-      "res/Fontus/fontres.arc",
-      "res/Object/Title.arc",
-      "res/Object/LogoUsWii.arc",
-      "res/Object/LogoUkWii.arc",
-      "res/Object/E3_2006.arc"
+      "res/Fontus/fontres.arc"
     ]
   },
   "translation_version": "2026-11-10"
