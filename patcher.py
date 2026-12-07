@@ -23,7 +23,7 @@ import tempfile
 import urllib.request
 import zipfile
 
-PATCHER_VERSION = "1.3.0"
+PATCHER_VERSION = "1.4.0"
 
 
 def base_dir():
@@ -435,17 +435,21 @@ def build_gc(manifest, repo, work, iso, output):
     build_into(output, lambda temporary: run(tool("gcr.exe") + [root, temporary]))
 
 
+def wii_files(manifest, repo):
+    """``[(source path, path inside the disc's files folder)]`` of the Wii translation: the GameCube files the manifest
+    lists, then the Wii's own files (repo folder ``wii/``), which win."""
+    found = {rel: os.path.join(repo, "files", *rel.split("/")) for rel in manifest["wii"]["files"]}
+    found.update(tree_files(os.path.join(repo, "wii")))
+    return [(path, rel) for rel, path in found.items()]
+
+
 def build_wii(manifest, repo, work, iso, output):
     """Wii disc: only fontres.arc from the GameCube set plus the Wii's own Msgus files (repo folder ``wii/``)."""
     print("Розпакування Wii-образу (wit)...")
     unpacked = os.path.join(work, "UNP_WII")
     run(tool("wit.exe") + ["extract", iso, "-D", unpacked])
     data = os.path.join(unpacked, "DATA", "files")
-    pairs = []
-    for rel in manifest["wii"]["files"]:
-        pairs.append((os.path.join(repo, "files", *rel.split("/")), rel))
-    for rel, path in tree_files(os.path.join(repo, "wii")).items():
-        pairs.append((path, rel))
+    pairs = wii_files(manifest, repo)
     print("Заміна файлів перекладу...")
     for source, rel in pairs:
         target = os.path.join(data, *rel.split("/"))
@@ -454,6 +458,50 @@ def build_wii(manifest, repo, work, iso, output):
         shutil.copyfile(source, target)
     print(f"Збирання образу: {os.path.basename(output)}...")
     build_into(output, lambda temporary: run(tool("wit.exe") + ["copy", unpacked, temporary]))
+
+
+# -- Wii: Riivolution patch ----------------------------------------------------------------------------------------
+
+def riivolution_xml(name, game_id, paths):
+    """A Riivolution XML that replaces ``paths`` (disc paths inside the files folder) with the files in ``/name``."""
+    lines = "\n".join(f'\t\t<file disc="/{path}" external="{path}" />' for path in sorted(paths))
+    return (
+        '<wiidisc version="1">\n'
+        f'\t<id game="{game_id[:3]}">\n\t\t<region type="{game_id[3]}" />\n\t</id>\n'
+        f'\t<options>\n\t\t<section name="{name}">\n'
+        '\t\t\t<option name="Ukrainian translation" default="1">\n'
+        f'\t\t\t\t<choice name="On"><patch id="{name}" /></choice>\n'
+        '\t\t\t</option>\n\t\t</section>\n\t</options>\n'
+        f'\t<patch id="{name}" root="/{name}">\n{lines}\n\t</patch>\n'
+        '</wiidisc>\n')
+
+
+def patch_riivolution(manifest, repo, work, ctx):
+    """ISO\\<Name>_UA_Riivolution\\: ``riivolution/<Name>_UA.xml`` and the folder ``<Name>_UA`` with the translated files.
+    The folder is the root of an SD card (or of a Dolphin SD folder); the game disc is not read or changed."""
+    wii = manifest.get("wii")
+    if not wii:
+        raise Fail("У цьому перекладі немає версії для Wii.")
+    name = re.sub(r"[^A-Za-z0-9]+", "", manifest.get("game", "Game").split(":")[-1].split("(")[0]) + "_UA"
+    output = os.path.join(INPUT, name + "_Riivolution")
+    if os.path.isdir(output):
+        shutil.rmtree(output)
+    paths = []
+    for source, rel in wii_files(manifest, repo):
+        if not os.path.isfile(source):
+            raise Fail(f"У перекладі немає файлу {rel}.")
+        target = os.path.join(output, name, *rel.split("/"))
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copyfile(source, target)
+        paths.append(rel)
+    xml = os.path.join(output, "riivolution", name + ".xml")
+    os.makedirs(os.path.dirname(xml), exist_ok=True)
+    write_atomic(xml, riivolution_xml(name, wii["game_id"], paths).encode("utf-8"))
+    print(f"Файлів у патчі: {len(paths)}.")
+    print(f"Wii: скопіюйте теки riivolution і {name} з {output} у корінь SD-карти (або USB), запустіть гру через "
+          f"Riivolution і ввімкніть «Ukrainian translation».")
+    print(f"Dolphin: Open Riivolution XML -> {xml}; корінь SD (File -> SD card root) = {output}.")
+    return output
 
 
 # -- Wii U ---------------------------------------------------------------------------------------------------------
@@ -609,12 +657,25 @@ def offer_nx2navi(pc_dir):
 
 # -- Dusklight (PC port): the translation as a .dusk mod ------------------------------------------------------------
 
-def wants_dusklight():
-    print("Для чого патчити?\n  [1] Dolphin або консоль (образ _UA.iso)\n  [2] Dusklight (ПК-порт, мод .dusk)")
+def pick_target(argv, has_dusk, has_wii):
+    """'image' (the patched _UA.iso), 'dusk' (Dusklight mod) or 'riivolution' (a Wii Riivolution patch)."""
+    if "--riivolution" in argv and has_wii:
+        return "riivolution"
+    options = [("image", "Dolphin або консоль (образ _UA.iso)")]
+    if has_dusk:
+        options.append(("dusk", "Dusklight (ПК-порт, мод .dusk)"))
+    if has_wii:
+        options.append(("riivolution", "Wii: патч Riivolution (XML і тека файлів, образ не збирається)"))
+    if len(options) == 1:
+        return "image"
+    print("Для чого патчити?")
+    for number, (_key, label) in enumerate(options, 1):
+        print(f"  [{number}] {label}")
     try:
-        return input("Оберіть номер (1): ").strip() == "2"
+        choice = input("Оберіть номер (1): ").strip()
     except EOFError:
-        return False
+        return "image"
+    return options[int(choice) - 1][0] if choice.isdigit() and 1 <= int(choice) <= len(options) else "image"
 
 
 def dusklight_mods(folder):
@@ -836,8 +897,13 @@ def main(argv):
         print_news(config, store.get("_last_commit"), head)
         ctx = {"commit": head, "store": store, "clean": clean}
         dusks = sorted(glob.glob(os.path.join(repo, "Dusklight", "*.dusk")))
-        if config["mode"] in ("gc_iso", "disc") and dusks and wants_dusklight():
+        target = "image"
+        if config["mode"] in ("gc_iso", "disc"):
+            target = pick_target(argv, bool(dusks), bool(manifest.get("wii")))
+        if target == "dusk":
             output = install_dusk(dusks[0])
+        elif target == "riivolution":
+            output = patch_riivolution(manifest, repo, work, ctx)
         else:
             output = MODES[config["mode"]](manifest, repo, work, ctx)
         if config["mode"] == "nup":
