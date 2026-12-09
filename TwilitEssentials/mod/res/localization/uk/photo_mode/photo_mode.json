@@ -220,5 +220,7 @@
   "photo_mode.saved_tracks": "Збережені маршрути",
   "photo_mode.photo_saved": "Фото збережено",
   "photo_mode.photo_failed": "Помилка фото",
-  "photo_mode.the_photo_could_not_be_2": "Фото не вдалося зберегти."
+  "photo_mode.the_photo_could_not_be_2": "Фото не вдалося зберегти.",
+  "photo_mode.graphics_preset": "Пресет графіки",
+  "photo_mode.help.graphics_preset": "Те саме, що пресет у вкладці «Графіка», щоб для фото можна було перемкнути на «Ультра»."
 }

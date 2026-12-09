@@ -2,7 +2,8 @@
   "combat.yes_forget_it": "Так, скинути",
   "combat.forget_flurry_rush": "Скинути Шквал ударів",
   "combat.forget_flurry_rush.help": "Скинути приховану навичку «Шквал ударів» у цьому збереженні? Після цього збережіть гру, щоб зміна лишилася.",
-  "combat.combat_tweaks_and_display_overlays": "Налаштування бою та накладки відображення.",
+  "combat.description": "Смуги здоров'я ворогів, прийоми мечем, Шквал ударів і Буллет-тайм.",
+  "combat.targeting": "Наведення",
   "combat.enemy_hp_bars": "Смуги здоров'я ворогів",
   "combat.enemy_hp_bars.show_hp_bars": "Показувати смуги здоров'я",
   "combat.enemy_hp_bars.show_hp_bars.help": "Показує смуги здоров'я над найближчими ворогами.",
@@ -33,9 +34,5 @@
   "combat.flurry_rush.status.golden_wolf": "Золотий вовк чекає на тебе в Храмі Часу у Священному гаю.",
   "combat.flurry_rush.status.learn_seven_first": "Ще не вивчено. Спершу вивчіть усі сім прихованих навичок у Тіні Героя.",
   "combat.flurry_rush.status.howling_stone": "Ще не вивчено. Десь у пустелі Ґерудо виючий камінь співає забуту мелодію.",
-  "combat.bullet_time.enabled.help": "Прицілюйтеся з лука в повітрі, щоб сповільнити час. Витрачає витривалість і завершується після приземлення, натискання {btn:A} або коли витривалість закінчиться.",
-  "combat.puppet_zelda": "Зельда-маріонетка",
-  "combat.puppet_zelda.enabled.help": "Дає Зельді-маріонетці фіксований послідовний патерн атак, який можна вивчити.",
-  "combat.puppet_zelda.always_shortest_attacks_sword_dive": "Завжди найкоротші атаки (лише Пікіруючий удар)",
-  "combat.puppet_zelda.always_shortest_attacks_sword_dive.help": "Зельда-маріонетка використовує лише Пікіруючий удар."
+  "combat.bullet_time.enabled.help": "Прицілюйтеся з лука в повітрі, щоб сповільнити час. Витрачає витривалість і завершується після приземлення, натискання {btn:A} або коли витривалість закінчиться."
 }

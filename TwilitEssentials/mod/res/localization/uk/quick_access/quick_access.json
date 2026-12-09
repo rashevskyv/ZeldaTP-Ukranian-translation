@@ -1,6 +1,5 @@
 {
-  "quick_access.description": "Швидкий доступ до предметів і зміни керування.",
-  "quick_access.quick_access.enabled.help": "Натисни {btn:QA}, щоб використати предмет, утримуй, щоб відкрити меню. Кнопку зміни у вкладці Керування, вигляд у вкладці Персоналізація.",
+  "quick_access.quick_access.enabled.help": "Натисни {btn:QA}, щоб використати предмет, утримуй, щоб відкрити меню. Кнопку зміни у вкладці Керування, вигляд у вкладці HUD.",
   "quick_access.quick_access.items_except_bottles": "Предмети, крім пляшок",
   "quick_access.quick_access.items_including_bottles": "Предмети, включно з пляшками",
   "quick_access.quick_access.hide_items_from_item_wheel": "Сховати предмети з колеса предметів",
@@ -15,18 +14,23 @@
   "quick_access.lantern_no_oil": "Ліхтар (без олії)",
   "quick_access.fishing_rod": "Вудка",
   "quick_access.a_add_remove": "A Додати/прибрати",
+  "quick_access.hints.add": "Додати",
+  "quick_access.hints.remove": "Прибрати",
+  "quick_access.hints.a_add": "A Додати",
+  "quick_access.hints.a_remove": "A Прибрати",
   "quick_access.hints.y_clear": "Y Очистити",
   "quick_access.x_back": "X Назад",
   "quick_access.b_close": "B Закрити",
   "quick_access.customize_quick_slots": "Налаштувати слоти швидкого доступу",
-  "quick_access.customize_quick_slots_4": "Налаштувати слоти швидкого доступу   %d/4",
   "quick_access.no_items": "Немає предметів",
   "quick_access.warp": "Телепорт",
+  "quick_access.mods": "Моди",
   "quick_access.howl": "Виття",
   "quick_access.a_warp": "A Телепорт",
   "quick_access.a_howl": "A Виття",
   "quick_access.sun_song": "Пісня сонця",
   "quick_access.items.horse_call": "Кінський манок",
   "quick_access.items.lantern": "Ліхтар",
-  "quick_access.mods": "Моди"
+  "quick_access.quick_access.show_modded_items": "Показувати предмети з модів",
+  "quick_access.quick_access.show_modded_items.help": "Показує предмети, додані іншими модами через Item Service. Предмети TE Online лишаються видимими, поки ввімкнено TE Online."
 }
