@@ -1,8 +1,12 @@
-"""Write proj/res/localization/uk with game-encoded text (Cyrillic -> Latin-1 slots) for keys TE draws with the
-Hylia atlas (U+0020..U+00FF only) or the game's message font. Other keys stay Unicode."""
-import json, pathlib, shutil, collections
-SRC = pathlib.Path(r'E:\Emulators\RomHacking\Zelda\Twilight Princess\GC + Wii\tools\twilit_essentials_uk\uk')
-DST = pathlib.Path(r'D:\RomHacking_tmp\te_uk_mod\proj\res\localization\uk')
+"""Write <target>/<feature>/<feature>.json (argument: the target res/localization/uk folder) for the add-on:
+- keys TE shows through the game's message font (dialogue, letters, tutorials: GAME_FONT) get the game's encoding
+  (Cyrillic -> Latin-1 slots of our patched game font);
+- other keys TE draws with its own Hylia atlas (U+0020..U+00FF only) are left out unless pure ASCII, so TE falls back
+  to English there (owner's decision 2026-12-09, until TE lets a language bring a Cyrillic font);
+- all other keys stay Unicode. make_dusk_mod.py and make_standalone_dusk.py run it."""
+import json, pathlib, shutil, collections, sys
+SRC = pathlib.Path(__file__).resolve().parent / 'uk'
+DST = pathlib.Path(sys.argv[1])
 M = json.loads(pathlib.Path(r'E:\Emulators\RomHacking\Zelda\Twilight Princess\GC + Wii\picoripi\translation_map.json').read_text('utf-8'))
 M = {k: v for k, v in M.items() if len(k) == 1 and len(v) == 1}
 used = set(M.values())
@@ -22,6 +26,9 @@ def hylia(k):
     if k.startswith(('advanced_collection.load.', 'advanced_collection.reset.', 'advanced_collection.exit.')): return False
     if k.startswith('collection.'): return True          # item names, descriptions, quest letters and dialogue
     return k.startswith(PREFIX) or k in EXACT
+# Of those, the texts that go through the game's message window (they carry game control codes like {V}, {N}, *...*).
+# ponytail: inferred from the text, not checked in game; a wrong guess only shows English instead of Ukrainian.
+GAME_FONT = ('flurry.', 'boss_rush.tutorial.', 'dungeon_rush.tutorial.', 'collection.ordon_quest.')
 # English 'Style' is one lookup for the settings panel (Unicode font) and the map hint (Latin-1 atlas): only ASCII
 # draws the same in both, so the word is Cyrillic look-alike Latin capitals.
 ASCII = {'customization.stamina_bar.style': 'CKIH', 'common.done': 'OK', 'map_markers.palette.title': 'Скін  %d/%d',
@@ -38,12 +45,14 @@ def enc(s):
         elif ord(ch) < 0x80 or (ord(ch) <= 0xFF and ch not in used): out.append(ch)
         else: bad[ch] += 1; out.append('?')
     return ''.join(out)
-shutil.rmtree(DST, ignore_errors=True); n = 0
+shutil.rmtree(DST, ignore_errors=True); n = dropped = 0
 for p in SRC.glob('*/*.json'):
     d = json.loads(p.read_text('utf-8'))
-    for k in d:
+    for k in list(d):
         if k in ASCII: d[k] = ASCII[k]
-        if hylia(k): d[k] = enc(d[k]); n += 1
+        if not hylia(k): continue
+        if k.startswith(GAME_FONT): d[k] = enc(d[k]); n += 1
+        elif not d[k].isascii(): del d[k]; dropped += 1
     q = DST / p.parent.name / p.name; q.parent.mkdir(parents=True, exist_ok=True)
     q.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n', 'utf-8', newline='\n')
-print('encoded', n, 'unmapped', dict(bad))
+print('encoded', n, 'left to English (Hylia)', dropped, 'unmapped', dict(bad))
