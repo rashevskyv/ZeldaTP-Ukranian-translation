@@ -19,11 +19,12 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import urllib.request
 import zipfile
 
-PATCHER_VERSION = "1.4.0"
+PATCHER_VERSION = "1.5.0"
 
 
 def base_dir():
@@ -666,6 +667,10 @@ def pick_target(argv, has_dusk, has_wii):
         options.append(("dusk", "Dusklight (ПК-порт, мод .dusk)"))
     if has_wii:
         options.append(("riivolution", "Wii: патч Riivolution (XML і тека файлів, образ не збирається)"))
+    if has_dusk:
+        options.append(("switch", "Dusklight на Nintendo Switch 2: тека для SD-картки"))
+    if "--switch" in argv and has_dusk:
+        return "switch"
     if len(options) == 1:
         return "image"
     print("Для чого патчити?")
@@ -870,6 +875,39 @@ def run_core(path, argv):
 MODES = {"gc_iso": patch_disc, "disc": patch_disc, "wiiu_files": patch_wiiu, "nup": patch_nup}
 
 
+def write_sd_tar(path, folders):
+    """An uncompressed .kefir-sd.tar (``{card folder: source folder}``): Kefir Hub unpacks it to the SD card when it
+    arrives over MTP."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with tarfile.open(path + ".tmp", "w") as archive:
+        for card, folder in folders.items():
+            for rel, file in sorted(tree_files(folder).items()):
+                archive.add(file, f"{card.strip('/')}/{rel}")
+    os.replace(path + ".tmp", path)
+
+
+def write_sync_manifest(root, config, name, remote_dir, local_dir):
+    """Kefir Hub folder sync: ``root`` is copied to the SD card; the Hub imports this entry (Updater > Apps),
+    deletes the file and then keeps ``local_dir`` equal to ``remote_dir`` of the repository."""
+    owner, repo = github_repo(config)
+    folder = os.path.join(root, "config", "kefir", "folder_sync.d")
+    os.makedirs(folder, exist_ok=True)
+    entry = {"name": name, "repo": f"{owner}/{repo}", "branch": config.get("branch", "main"),
+             "remote_dir": remote_dir, "local_dir": local_dir}
+    write_atomic(os.path.join(folder, f"{owner}-{repo}.json"), json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def install_switch(config, repo):
+    """The Switch port's archive: the translation in its card folder plus the Kefir Hub folder sync entry."""
+    output = os.path.join(INPUT, "Zelda_TP_UA_Dusklight_Switch2.kefir-sd.tar")
+    with tempfile.TemporaryDirectory() as card:
+        write_sync_manifest(card, config, "Zelda Twilight Princess Dusklight (UA)", "Dusklight", "/switch/dusklight/mods")
+        write_sd_tar(output, {"config": os.path.join(card, "config"), "/switch/dusklight/mods": os.path.join(repo, "Dusklight")})
+    print(f"Для Switch: закиньте {os.path.basename(output)} на консоль по MTP, Kefir Hub сам розпакує його на картку.")
+    print("Увімкніть мод у меню Mods до запуску гри. Далі переклад оновлює Kefir Hub: Updater > Apps.")
+    return output
+
+
 def main(argv):
     clean = "--clean" in argv
     remove_swap_backup()  # first, so a failing start still clears the .bak from an exe swap
@@ -902,6 +940,8 @@ def main(argv):
             target = pick_target(argv, bool(dusks), bool(manifest.get("wii")))
         if target == "dusk":
             output = install_dusk(dusks[0])
+        elif target == "switch":
+            output = install_switch(config, repo)
         elif target == "riivolution":
             output = patch_riivolution(manifest, repo, work, ctx)
         else:
